@@ -1,0 +1,715 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Cobrinha de Caderno</title>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Patrick+Hand&display=swap");
+
+      :root {
+        --paper: #fbf8f1;
+        --line: #b9d4e8;
+        --margin-red: #e2897f;
+        --ink: #2e3a45;
+        --ink-soft: #5b6b78;
+        --pencil: #3f6b4f;
+        --pencil-dark: #2c4d38;
+        --apple: #c8443f;
+        --apple-dark: #8e2d29;
+        --highlight: #e8b34a;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        background: #eee7d8;
+        font-family: "Patrick Hand", cursive;
+        color: var(--ink);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .desk {
+        width: 100%;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 24px 12px;
+      }
+
+      .sheet {
+        position: relative;
+        background: var(--paper);
+        width: min(640px, 94vw);
+        border-radius: 3px;
+        box-shadow:
+          0 1px 0 rgba(255, 255, 255, 0.6) inset,
+          0 18px 40px rgba(40, 30, 15, 0.25),
+          0 2px 0 rgba(0, 0, 0, 0.05);
+        padding: 26px 26px 22px 56px;
+        transform: rotate(-0.4deg);
+      }
+
+      .sheet::before {
+        /* spiral holes */
+        content: "";
+        position: absolute;
+        left: 18px;
+        top: 14px;
+        bottom: 14px;
+        width: 10px;
+        background-image: radial-gradient(
+          circle,
+          #d8d0bc 3px,
+          transparent 3.5px
+        );
+        background-size: 10px 26px;
+        background-repeat: repeat-y;
+        opacity: 0.9;
+      }
+
+      .margin-rule {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 40px;
+        width: 1px;
+        background: var(--margin-red);
+        opacity: 0.55;
+      }
+
+      header.title-block {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        margin-bottom: 6px;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      h1 {
+        font-family: "Caveat", cursive;
+        font-weight: 700;
+        font-size: 2.1rem;
+        color: var(--pencil-dark);
+        margin: 0;
+        letter-spacing: 0.5px;
+        transform: rotate(-1deg);
+      }
+
+      .scoreboard {
+        font-family: "Caveat", cursive;
+        font-size: 1.25rem;
+        color: var(--ink-soft);
+        text-align: right;
+        line-height: 1.15;
+      }
+
+      .scoreboard b {
+        color: var(--pencil-dark);
+        font-size: 1.5rem;
+      }
+
+      .board-wrap {
+        position: relative;
+        border: 1px solid #c9d9c5;
+        background:
+          repeating-linear-gradient(
+            0deg,
+            transparent 0px,
+            transparent 23px,
+            var(--line) 23px,
+            var(--line) 24px
+          ),
+          repeating-linear-gradient(
+            90deg,
+            transparent 0px,
+            transparent 23px,
+            var(--line) 23px,
+            var(--line) 24px
+          ),
+          var(--paper);
+        background-blend-mode: normal;
+        opacity: 1;
+        aspect-ratio: 1 / 1;
+        width: 100%;
+        border-radius: 2px;
+        overflow: hidden;
+        box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.04);
+      }
+
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      .overlay {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        text-align: center;
+        background: rgba(251, 248, 241, 0.88);
+        gap: 10px;
+        padding: 20px;
+        transition: opacity 0.2s ease;
+      }
+
+      .overlay.hidden {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .overlay h2 {
+        font-family: "Caveat", cursive;
+        font-size: 2.4rem;
+        color: var(--pencil-dark);
+        margin: 0;
+        transform: rotate(-1.5deg);
+      }
+
+      .overlay p {
+        margin: 0;
+        color: var(--ink-soft);
+        font-size: 1.1rem;
+        max-width: 360px;
+      }
+
+      .scribble-btn {
+        font-family: "Caveat", cursive;
+        font-weight: 700;
+        font-size: 1.4rem;
+        color: var(--paper);
+        background: var(--pencil);
+        border: none;
+        padding: 8px 26px;
+        border-radius: 60px 8px 60px 8px / 30px 18px 30px 18px;
+        cursor: pointer;
+        box-shadow: 0 4px 0 var(--pencil-dark);
+        transition:
+          transform 0.08s ease,
+          box-shadow 0.08s ease;
+      }
+      .scribble-btn:hover {
+        transform: translateY(1px);
+        box-shadow: 0 3px 0 var(--pencil-dark);
+      }
+      .scribble-btn:active {
+        transform: translateY(4px);
+        box-shadow: 0 0 0 var(--pencil-dark);
+      }
+
+      footer.controls-note {
+        margin-top: 14px;
+        font-family: "Caveat", cursive;
+        font-size: 1.2rem;
+        color: var(--ink-soft);
+        text-align: center;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+
+      .key {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 26px;
+        height: 22px;
+        padding: 0 6px;
+        border: 1.5px solid var(--ink-soft);
+        border-radius: 5px;
+        font-family: "Patrick Hand", cursive;
+        font-size: 0.85rem;
+        color: var(--ink-soft);
+        background: rgba(255, 255, 255, 0.5);
+      }
+
+      .touch-pad {
+        display: none;
+        margin-top: 16px;
+        grid-template-columns: 48px 48px 48px;
+        grid-template-rows: 48px 48px 48px;
+        gap: 6px;
+        justify-content: center;
+      }
+
+      .touch-pad button {
+        font-family: "Patrick Hand", cursive;
+        font-size: 1.3rem;
+        border-radius: 10px;
+        border: 1.5px solid var(--ink-soft);
+        background: rgba(255, 255, 255, 0.6);
+        color: var(--pencil-dark);
+        cursor: pointer;
+      }
+      .touch-pad button:active {
+        background: var(--pencil);
+        color: var(--paper);
+      }
+
+      @media (max-width: 540px) {
+        .sheet {
+          padding: 20px 16px 18px 42px;
+        }
+        .sheet::before {
+          left: 10px;
+        }
+        .margin-rule {
+          left: 26px;
+        }
+        h1 {
+          font-size: 1.7rem;
+        }
+        .touch-pad {
+          display: grid;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="desk">
+      <div class="sheet">
+        <div class="margin-rule"></div>
+        <header class="title-block">
+          <h1>~ cobrinha de caderno ~</h1>
+          <div class="scoreboard">
+            pontos: <b id="score">0</b><br />
+            recorde: <span id="best">0</span>
+          </div>
+        </header>
+
+        <div class="board-wrap" id="boardWrap">
+          <canvas id="game"></canvas>
+          <div class="overlay" id="overlay">
+            <h2>pronto pra rascunhar?</h2>
+            <p>
+              guie o traço de lápis pelas maçãs sem bater na borda da folha nem
+              em si mesmo.
+            </p>
+            <button class="scribble-btn" id="startBtn">começar</button>
+          </div>
+        </div>
+
+        <footer class="controls-note">
+          <span
+            ><span class="key">↑</span><span class="key">↓</span
+            ><span class="key">←</span><span class="key">→</span> ou
+            <span class="key">WASD</span> pra mover</span
+          >
+          <span><span class="key">espaço</span> pra pausar</span>
+        </footer>
+
+        <div class="touch-pad" id="touchPad">
+          <span></span>
+          <button data-dir="up">▲</button>
+          <span></span>
+          <button data-dir="left">◀</button>
+          <span></span>
+          <button data-dir="right">▶</button>
+          <span></span>
+          <button data-dir="down">▼</button>
+          <span></span>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        const canvas = document.getElementById("game");
+        const ctx = canvas.getContext("2d");
+        const overlay = document.getElementById("overlay");
+        const startBtn = document.getElementById("startBtn");
+        const scoreEl = document.getElementById("score");
+        const bestEl = document.getElementById("best");
+        const boardWrap = document.getElementById("boardWrap");
+        const touchPad = document.getElementById("touchPad");
+
+        const GRID = 18; // cells per side
+        let cell = 100;
+
+        function resize() {
+          const size = boardWrap.clientWidth;
+          canvas.width = size * devicePixelRatio;
+          canvas.height = size * devicePixelRatio;
+          canvas.style.width = size + "px";
+          canvas.style.height = size + "px";
+          ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+          cell = size / GRID;
+          draw();
+        }
+        window.addEventListener("resize", resize);
+
+        let snake,
+          dir,
+          nextDir,
+          apple,
+          score,
+          best,
+          running,
+          paused,
+          speedMs,
+          loopHandle,
+          growPulse;
+
+        best = parseInt(localStorage.getItem("snake_notebook_best") || "0", 10);
+        bestEl.textContent = best;
+
+        function reset() {
+          const mid = Math.floor(GRID / 2);
+          snake = [
+            { x: mid - 1, y: mid },
+            { x: mid - 2, y: mid },
+            { x: mid - 3, y: mid },
+          ];
+          dir = { x: 1, y: 0 };
+          nextDir = { x: 1, y: 0 };
+          score = 0;
+          speedMs = 130;
+          growPulse = 0;
+          scoreEl.textContent = score;
+          placeApple();
+        }
+
+        function placeApple() {
+          let pos;
+          do {
+            pos = {
+              x: Math.floor(Math.random() * GRID),
+              y: Math.floor(Math.random() * GRID),
+            };
+          } while (snake.some((s) => s.x === pos.x && s.y === pos.y));
+          apple = pos;
+        }
+
+        function dirsOpposite(a, b) {
+          return a.x === -b.x && a.y === -b.y;
+        }
+
+        function setDirection(nx, ny) {
+          const candidate = { x: nx, y: ny };
+          if (dirsOpposite(candidate, dir)) return;
+          nextDir = candidate;
+        }
+
+        window.addEventListener("keydown", (e) => {
+          const k = e.key.toLowerCase();
+          if (["arrowup", "w"].includes(k)) {
+            setDirection(0, -1);
+            e.preventDefault();
+          } else if (["arrowdown", "s"].includes(k)) {
+            setDirection(0, 1);
+            e.preventDefault();
+          } else if (["arrowleft", "a"].includes(k)) {
+            setDirection(-1, 0);
+            e.preventDefault();
+          } else if (["arrowright", "d"].includes(k)) {
+            setDirection(1, 0);
+            e.preventDefault();
+          } else if (k === " ") {
+            e.preventDefault();
+            togglePause();
+          }
+        });
+
+        touchPad.querySelectorAll("button").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const d = btn.dataset.dir;
+            if (d === "up") setDirection(0, -1);
+            if (d === "down") setDirection(0, 1);
+            if (d === "left") setDirection(-1, 0);
+            if (d === "right") setDirection(1, 0);
+          });
+        });
+
+        // swipe support
+        let touchStart = null;
+        boardWrap.addEventListener(
+          "touchstart",
+          (e) => {
+            const t = e.touches[0];
+            touchStart = { x: t.clientX, y: t.clientY };
+          },
+          { passive: true },
+        );
+        boardWrap.addEventListener(
+          "touchend",
+          (e) => {
+            if (!touchStart) return;
+            const t = e.changedTouches[0];
+            const dx = t.clientX - touchStart.x;
+            const dy = t.clientY - touchStart.y;
+            if (Math.abs(dx) > Math.abs(dy)) {
+              if (Math.abs(dx) > 20) setDirection(dx > 0 ? 1 : -1, 0);
+            } else {
+              if (Math.abs(dy) > 20) setDirection(0, dy > 0 ? 1 : -1);
+            }
+            touchStart = null;
+          },
+          { passive: true },
+        );
+
+        function togglePause() {
+          if (!running) return;
+          paused = !paused;
+          draw();
+        }
+        let apagar = 0;
+        function tick() {
+          if (!running || paused) return;
+          dir = nextDir;
+          const head = snake[0];
+          const newHead = { x: head.x + dir.x, y: head.y + dir.y };
+
+          // wall collision
+          if (
+            newHead.x < 0 ||
+            newHead.x >= GRID ||
+            newHead.y < 0 ||
+            newHead.y >= GRID
+          ) {
+            return gameOver();
+          }
+          // self collision
+          if (snake.some((s) => s.x === newHead.x && s.y === newHead.y)) {
+            return gameOver();
+          }
+
+          snake.unshift(newHead);
+
+          if (newHead.x === apple.x && newHead.y === apple.y) {
+            score += 10;
+            apagar = 10;
+            scoreEl.textContent = score;
+            growPulse = 12;
+            placeApple();
+            if (speedMs > 70) speedMs -= 2.2;
+          } else {
+            if (apagar >= 1) {
+              apagar = apagar - 1;
+            } else {
+              snake.pop();
+            }
+          }
+
+          draw();
+          loopHandle = setTimeout(tick, speedMs);
+        }
+
+        function gameOver() {
+          running = false;
+          if (score > best) {
+            best = score;
+            localStorage.setItem("snake_notebook_best", String(best));
+            bestEl.textContent = best;
+          }
+          showOverlay(
+            "rasgou a folha!",
+            `você desenhou ${score} maçã${score === 1 ? "" : "s"}. quer rascunhar de novo?`,
+            "tentar de novo",
+          );
+        }
+
+        function showOverlay(title, text, btnLabel) {
+          overlay.querySelector("h2").textContent = title;
+          overlay.querySelector("p").textContent = text;
+          startBtn.textContent = btnLabel;
+          overlay.classList.remove("hidden");
+        }
+
+        function hideOverlay() {
+          overlay.classList.add("hidden");
+        }
+
+        startBtn.addEventListener("click", () => {
+          hideOverlay();
+          reset();
+          running = true;
+          paused = false;
+          clearTimeout(loopHandle);
+          draw();
+          loopHandle = setTimeout(tick, speedMs);
+        });
+
+        // --- drawing: hand-drawn pencil style ---
+
+        function roundedPathCell(x, y, w, h, r) {
+          const px = x * cell,
+            py = y * cell;
+          ctx.beginPath();
+          ctx.moveTo(px + r, py);
+          ctx.lineTo(px + w - r, py);
+          ctx.quadraticCurveTo(px + w, py, px + w, py + r);
+          ctx.lineTo(px + w, py + h - r);
+          ctx.quadraticCurveTo(px + w, py + h, px + w - r, py + h);
+          ctx.lineTo(px + r, py + h);
+          ctx.quadraticCurveTo(px, py + h, px, py + h - r);
+          ctx.lineTo(px, py + r);
+          ctx.quadraticCurveTo(px, py, px + r, py);
+          ctx.closePath();
+        }
+
+        function drawSnake() {
+          const r = cell * 0.32;
+          // body strokes (pencil scribble feel: slightly irregular)
+          for (let i = snake.length - 1; i >= 0; i--) {
+            const seg = snake[i];
+            const isHead = i === 0;
+            const t = 1 - (i / Math.max(snake.length, 1)) * 0.35;
+            ctx.save();
+            const cx = seg.x * cell + cell / 2;
+            const cy = seg.y * cell + cell / 2;
+            const wobble = isHead ? 0 : Math.sin((seg.x + seg.y) * 1.3) * 1.1;
+            ctx.translate(wobble, wobble * 0.4);
+            roundedPathCell(
+              seg.x + 0.08,
+              seg.y + 0.08,
+              cell * 0.84,
+              cell * 0.84,
+              r,
+            );
+            ctx.fillStyle = isHead
+              ? "#2c4d38"
+              : `rgba(63,107,79,${0.55 + t * 0.4})`;
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // head face (little pencil tip eyes)
+          const head = snake[0];
+          const cx = head.x * cell + cell / 2;
+          const cy = head.y * cell + cell / 2;
+          let ex1 = 0,
+            ey1 = 0,
+            ex2 = 0,
+            ey2 = 0;
+          const off = cell * 0.16;
+          if (dir.x === 1) {
+            ex1 = off * 0.6;
+            ey1 = -off;
+            ex2 = off * 0.6;
+            ey2 = off;
+          } else if (dir.x === -1) {
+            ex1 = -off * 0.6;
+            ey1 = -off;
+            ex2 = -off * 0.6;
+            ey2 = off;
+          } else if (dir.y === 1) {
+            ex1 = -off;
+            ey1 = off * 0.6;
+            ex2 = off;
+            ey2 = off * 0.6;
+          } else {
+            ex1 = -off;
+            ey1 = -off * 0.6;
+            ex2 = off;
+            ey2 = -off * 0.6;
+          }
+
+          ctx.fillStyle = "#fbf8f1";
+          ctx.beginPath();
+          ctx.arc(cx + ex1, cy + ey1, cell * 0.07, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(cx + ex2, cy + ey2, cell * 0.07, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        function drawApple() {
+          const cx = apple.x * cell + cell / 2;
+          const cy = apple.y * cell + cell / 2;
+          const r = cell * 0.32;
+          const bounce = Math.sin(Date.now() / 280) * 2;
+
+          ctx.save();
+          ctx.translate(cx, cy + bounce);
+
+          // apple body, sketched circle
+          ctx.beginPath();
+          ctx.arc(0, 2, r, 0, Math.PI * 2);
+          ctx.fillStyle = "#c8443f";
+          ctx.fill();
+          ctx.lineWidth = 1.4;
+          ctx.strokeStyle = "#8e2d29";
+          ctx.stroke();
+
+          // little leaf
+          ctx.beginPath();
+          ctx.ellipse(
+            r * 0.25,
+            -r * 0.9,
+            r * 0.42,
+            r * 0.22,
+            -0.6,
+            0,
+            Math.PI * 2,
+          );
+          ctx.fillStyle = "#3f6b4f";
+          ctx.fill();
+
+          // stem
+          ctx.beginPath();
+          ctx.moveTo(0, -r * 0.85);
+          ctx.lineTo(r * 0.05, -r * 1.25);
+          ctx.lineWidth = 1.6;
+          ctx.strokeStyle = "#6b4a32";
+          ctx.stroke();
+
+          ctx.restore();
+        }
+
+        function draw() {
+          if (!cell) return;
+          ctx.clearRect(
+            0,
+            0,
+            canvas.width / devicePixelRatio,
+            canvas.height / devicePixelRatio,
+          );
+          drawApple();
+          drawSnake();
+
+          if (paused && running) {
+            ctx.save();
+            ctx.fillStyle = "rgba(251,248,241,0.7)";
+            ctx.fillRect(0, 0, GRID * cell, GRID * cell);
+            ctx.fillStyle = "#2e3a45";
+            ctx.font = "1.6rem 'Caveat', cursive";
+            ctx.textAlign = "center";
+            ctx.fillText(
+              "pausado — espaço pra continuar",
+              (GRID * cell) / 2,
+              (GRID * cell) / 2,
+            );
+            ctx.restore();
+          }
+        }
+
+        // subtle idle animation loop for apple bounce while not running
+        function idleLoop() {
+          if (!running || paused) draw();
+          requestAnimationFrame(idleLoop);
+        }
+
+        resize();
+        reset();
+        draw();
+        requestAnimationFrame(idleLoop);
+      })();
+    </script>
+  </body>
+</html>
